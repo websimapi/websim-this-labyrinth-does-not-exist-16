@@ -1,0 +1,1247 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>This Labyrinth Does Not Exist</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.156.1/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.156.1/examples/js/controls/PointerLockControls.js"></script>
+    <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.156.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.156.1/examples/jsm/"
+      }
+    }
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #0a0a0a;
+            color: #f0f0f0;
+            overflow-x: hidden;
+        }
+        
+        #app {
+            width: 100vw;
+            min-height: 100vh;
+        }
+        
+        header {
+            background-color: #000;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #333;
+            font-family: 'Cinzel', serif;
+        }
+        
+        header h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #f0f0f0;
+            text-shadow: 0 0 10px rgba(150, 100, 255, 0.8);
+        }
+        
+        .nav-buttons {
+            display: flex;
+            gap: 1rem;
+        }
+        
+        button {
+            background-color: #333;
+            color: #f0f0f0;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Roboto', sans-serif;
+        }
+        
+        button:hover {
+            background-color: #555;
+        }
+        
+        button.active {
+            background-color: #6b46c1;
+        }
+        
+        main {
+            padding: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .generator-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #111;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        label {
+            font-weight: 500;
+            font-size: 1rem;
+        }
+        
+        input, select, textarea {
+            padding: 0.75rem;
+            background-color: #222;
+            border: 1px solid #333;
+            border-radius: 4px;
+            color: #f0f0f0;
+            font-family: 'Roboto', sans-serif;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #6b46c1;
+        }
+        
+        .difficulty-buttons {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        
+        .difficulty-button {
+            flex: 1;
+            min-width: 100px;
+            text-align: center;
+        }
+        
+        button.generate {
+            background-color: #6b46c1;
+            padding: 1rem;
+            font-size: 1.1rem;
+            font-weight: 500;
+            margin-top: 1rem;
+        }
+        
+        button.generate:hover {
+            background-color: #805ad5;
+        }
+        
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+        
+        .labyrinth-card {
+            background-color: #111;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+            transition: transform 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .labyrinth-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .labyrinth-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-bottom: 1px solid #333;
+        }
+        
+        .labyrinth-details {
+            padding: 1rem;
+        }
+        
+        .labyrinth-title {
+            font-size: 1.2rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+        
+        .labyrinth-creator {
+            font-size: 0.9rem;
+            color: #aaa;
+            margin-bottom: 0.5rem;
+        }
+        
+        .labyrinth-difficulty {
+            font-size: 0.8rem;
+            padding: 0.25rem 0.5rem;
+            background-color: #333;
+            border-radius: 4px;
+            display: inline-block;
+        }
+        
+        .labyrinth-container {
+            position: relative;
+            width: 100%;
+            height: calc(100vh - 64px);
+            overflow: hidden;
+        }
+        
+        #labyrinth-canvas {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .controls-overlay {
+            position: absolute;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 0.5rem;
+            background-color: rgba(0, 0, 0, 0.5);
+            padding: 1rem;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #333;
+            border-top: 5px solid #6b46c1;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1rem;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .progress-text {
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .progress-detail {
+            font-size: 0.9rem;
+            color: #aaa;
+        }
+        
+        .mobile-controls {
+            position: absolute;
+            bottom: 2rem;
+            left: 0;
+            right: 0;
+            display: none;
+            justify-content: center;
+            gap: 1rem;
+        }
+        
+        .mobile-controls.visible {
+            display: flex;
+        }
+        
+        .mobile-button {
+            width: 60px;
+            height: 60px;
+            background-color: rgba(0, 0, 0, 0.5);
+            border: 1px solid #333;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            color: #f0f0f0;
+            user-select: none;
+            touch-action: manipulation;
+        }
+        
+        .exit-button {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background-color: rgba(0, 0, 0, 0.5);
+            border: 1px solid #333;
+            border-radius: 4px;
+            padding: 0.5rem 1rem;
+            color: #f0f0f0;
+            cursor: pointer;
+        }
+        
+        .instructions {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(0, 0, 0, 0.8);
+            padding: 2rem;
+            border-radius: 8px;
+            text-align: center;
+            max-width: 500px;
+        }
+        
+        .instructions h2 {
+            margin-bottom: 1rem;
+        }
+        
+        .instructions p {
+            margin-bottom: 1.5rem;
+        }
+        
+        /* Responsive styles */
+        @media (max-width: 768px) {
+            header {
+                padding: 0.75rem 1rem;
+            }
+            
+            header h1 {
+                font-size: 1.2rem;
+            }
+            
+            main {
+                padding: 1rem;
+            }
+            
+            .generator-form {
+                padding: 1rem;
+            }
+            
+            .gallery {
+                grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+                gap: 1rem;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .nav-buttons {
+                gap: 0.5rem;
+            }
+            
+            button {
+                padding: 0.4rem 0.75rem;
+                font-size: 0.9rem;
+            }
+            
+            .difficulty-buttons {
+                flex-direction: column;
+            }
+            
+            .gallery {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app"></div>
+    
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+        
+        // Main App Component
+        function App() {
+            const [view, setView] = useState('generator'); // 'generator', 'gallery', or 'labyrinth'
+            const [labyrinths, setLabyrinths] = useState([]);
+            const [selectedLabyrinth, setSelectedLabyrinth] = useState(null);
+            const [loading, setLoading] = useState(false);
+            const [progress, setProgress] = useState({
+                stage: '',
+                detail: '',
+                percentage: 0
+            });
+            const [creatorUsername, setCreatorUsername] = useState('');
+            const [room, setRoom] = useState(null);
+            
+            useEffect(() => {
+                // Initialize the WebsimSocket connection
+                const websimRoom = new WebsimSocket();
+                setRoom(websimRoom);
+                
+                // Get creator username
+                const getUsername = async () => {
+                    const creator = await window.websim.getCreatedBy();
+                    setCreatorUsername(creator.username);
+                };
+                getUsername();
+                
+                // Load existing labyrinths
+                const loadLabyrinths = () => {
+                    const labyrinths = websimRoom.collection('labyrinth').getList();
+                    setLabyrinths(labyrinths);
+                };
+                loadLabyrinths();
+                
+                // Subscribe to labyrinth updates
+                const unsubscribe = websimRoom.collection('labyrinth').subscribe((updatedLabyrinths) => {
+                    setLabyrinths(updatedLabyrinths);
+                });
+                
+                return () => {
+                    unsubscribe();
+                };
+            }, []);
+            
+            const navigateTo = (newView) => {
+                setView(newView);
+            };
+            
+            const handleLabyrinthSelect = (labyrinth) => {
+                setSelectedLabyrinth(labyrinth);
+                setView('labyrinth');
+            };
+            
+            const handleCreateLabyrinth = async (labyrinthData) => {
+                setLoading(true);
+                
+                try {
+                    // Update progress for description generation
+                    setProgress({
+                        stage: 'Generating Description',
+                        detail: 'Creating a narrative for your labyrinth...',
+                        percentage: 10
+                    });
+                    
+                    // Generate labyrinth description using LLM
+                    const completion = await websim.chat.completions.create({
+                        messages: [
+                            {
+                                role: "system",
+                                content: `You are a creative writer specialized in atmospheric descriptions of mysterious locations.
+                                         Generate a rich, detailed description of a labyrinth with the theme "${labyrinthData.theme}".
+                                         Include 3-5 distinct biomes or areas within the labyrinth, each with unique characteristics.
+                                         For each biome, provide a name, atmospheric description, and details about the wall textures and environment.
+                                         The difficulty level is: ${labyrinthData.difficulty}.`
+                            },
+                            {
+                                role: "user",
+                                content: `Create a detailed description of a "${labyrinthData.theme}" themed labyrinth with ${labyrinthData.difficulty} difficulty.`,
+                            }
+                        ],
+                    });
+                    
+                    const description = completion.content;
+                    
+                    // Update progress for biome extraction
+                    setProgress({
+                        stage: 'Analyzing Description',
+                        detail: 'Identifying distinct biomes in your labyrinth...',
+                        percentage: 25
+                    });
+                    
+                    // Extract biomes from the description
+                    const biomesCompletion = await websim.chat.completions.create({
+                        messages: [
+                            {
+                                role: "system",
+                                content: `Extract 3-5 distinct biomes from the following labyrinth description.
+                                         For each biome, provide a name and a concise prompt that could be used to generate an image of the wall texture.
+                                         Respond directly with JSON, following this JSON schema:
+                                         [{ "name": "string", "texturePrompt": "string" }]`
+                            },
+                            {
+                                role: "user",
+                                content: description,
+                            }
+                        ],
+                        json: true
+                    });
+                    
+                    const biomes = JSON.parse(biomesCompletion.content);
+                    
+                    // Update progress for texture generation
+                    setProgress({
+                        stage: 'Generating Textures',
+                        detail: 'Creating unique wall textures for each biome...',
+                        percentage: 40
+                    });
+                    
+                    // Generate textures for each biome
+                    const texturePromises = biomes.map(async (biome, index) => {
+                        setProgress({
+                            stage: 'Generating Textures',
+                            detail: `Creating texture for ${biome.name}...`,
+                            percentage: 40 + (index * 10 / biomes.length)
+                        });
+                        
+                        const result = await websim.imageGen({
+                            prompt: `Seamless texture for ${biome.texturePrompt}, detailed, game asset, tiling, wall texture`,
+                            aspect_ratio: "1:1",
+                        });
+                        
+                        return {
+                            ...biome,
+                            textureUrl: result.url
+                        };
+                    });
+                    
+                    const biomesWithTextures = await Promise.all(texturePromises);
+                    
+                    // Update progress for preview image
+                    setProgress({
+                        stage: 'Creating Preview',
+                        detail: 'Generating a preview image for your labyrinth...',
+                        percentage: 80
+                    });
+                    
+                    // Generate preview image
+                    const previewResult = await websim.imageGen({
+                        prompt: `First-person view inside a ${labyrinthData.theme} labyrinth, mysterious, atmospheric, 3D rendering, game screenshot`,
+                        aspect_ratio: "16:9",
+                    });
+                    
+                    const previewUrl = previewResult.url;
+                    
+                    // Update progress for maze generation
+                    setProgress({
+                        stage: 'Generating Maze',
+                        detail: 'Creating the labyrinth structure...',
+                        percentage: 90
+                    });
+                    
+                    // Generate maze structure
+                    const mazeData = generateMaze(labyrinthData.difficulty);
+                    
+                    // Update progress for saving
+                    setProgress({
+                        stage: 'Saving Labyrinth',
+                        detail: 'Almost done...',
+                        percentage: 95
+                    });
+                    
+                    // Create record in the database
+                    const newLabyrinth = await room.collection('labyrinth').create({
+                        title: labyrinthData.theme,
+                        description: description,
+                        difficulty: labyrinthData.difficulty,
+                        previewUrl: previewUrl,
+                        biomes: biomesWithTextures,
+                        maze: mazeData,
+                        audioUrl: labyrinthData.audioUrl || null,
+                    });
+                    
+                    setProgress({
+                        stage: 'Complete',
+                        detail: 'Your labyrinth is ready!',
+                        percentage: 100
+                    });
+                    
+                    setTimeout(() => {
+                        setLoading(false);
+                        setView('gallery');
+                    }, 1000);
+                    
+                } catch (error) {
+                    console.error('Error creating labyrinth:', error);
+                    setProgress({
+                        stage: 'Error',
+                        detail: 'Something went wrong. Please try again.',
+                        percentage: 0
+                    });
+                    setTimeout(() => {
+                        setLoading(false);
+                    }, 2000);
+                }
+            };
+            
+            // Generate a procedural maze based on difficulty
+            const generateMaze = (difficulty) => {
+                let size;
+                switch (difficulty) {
+                    case 'Easy':
+                        size = 10;
+                        break;
+                    case 'Medium':
+                        size = 15;
+                        break;
+                    case 'Hard':
+                        size = 20;
+                        break;
+                    case 'Nightmare':
+                        size = 25;
+                        break;
+                    default:
+                        size = 15;
+                }
+                
+                // Initialize maze grid
+                const maze = Array(size).fill().map(() => Array(size).fill(1)); // 1 represents walls
+                
+                // Create a path through the maze using depth-first search
+                const startX = 1;
+                const startY = 1;
+                maze[startY][startX] = 0; // 0 represents paths
+                
+                const stack = [{x: startX, y: startY}];
+                const directions = [
+                    {dx: 0, dy: -2}, // Up
+                    {dx: 2, dy: 0},  // Right
+                    {dx: 0, dy: 2},  // Down
+                    {dx: -2, dy: 0}  // Left
+                ];
+                
+                while (stack.length > 0) {
+                    const current = stack[stack.length - 1];
+                    
+                    // Get unvisited neighbors
+                    const unvisitedNeighbors = [];
+                    
+                    for (const dir of directions) {
+                        const nx = current.x + dir.dx;
+                        const ny = current.y + dir.dy;
+                        
+                        if (nx > 0 && nx < size - 1 && ny > 0 && ny < size - 1 && maze[ny][nx] === 1) {
+                            unvisitedNeighbors.push({x: nx, y: ny, dx: dir.dx / 2, dy: dir.dy / 2});
+                        }
+                    }
+                    
+                    if (unvisitedNeighbors.length > 0) {
+                        // Choose a random unvisited neighbor
+                        const next = unvisitedNeighbors[Math.floor(Math.random() * unvisitedNeighbors.length)];
+                        
+                        // Create a path to the chosen neighbor
+                        maze[current.y + next.dy][current.x + next.dx] = 0;
+                        maze[next.y][next.x] = 0;
+                        
+                        // Add the neighbor to the stack
+                        stack.push({x: next.x, y: next.y});
+                    } else {
+                        // Backtrack
+                        stack.pop();
+                    }
+                }
+                
+                // Add biome assignments to cells
+                // This just assigns a biome index to each path cell (0-value cells)
+                const biomeGrid = Array(size).fill().map(() => Array(size).fill(-1));
+                const biomesCount = Math.min(5, Math.max(3, Math.floor(size / 4))); // 3-5 biomes based on size
+                
+                // Assign each region a biome
+                for (let y = 0; y < size; y++) {
+                    for (let x = 0; x < size; x++) {
+                        if (maze[y][x] === 0) {
+                            // Use distance from center to influence biome assignment
+                            const distFromCenter = Math.sqrt(Math.pow((x - size/2), 2) + Math.pow((y - size/2), 2));
+                            const normalizedDist = distFromCenter / (size / 2);
+                            
+                            // Assign biome based on distance and some randomness
+                            const biomeIndex = Math.min(biomesCount - 1, 
+                                Math.floor(normalizedDist * biomesCount * 0.8 + Math.random() * biomesCount * 0.2));
+                            biomeGrid[y][x] = biomeIndex;
+                        }
+                    }
+                }
+                
+                return {
+                    grid: maze,
+                    biomeGrid: biomeGrid,
+                    size: size,
+                    start: {x: startX, y: startY},
+                    biomesCount: biomesCount
+                };
+            };
+            
+            return (
+                <div>
+                    <header>
+                        <h1>This Labyrinth Does Not Exist</h1>
+                        <div className="nav-buttons">
+                            <button 
+                                className={view === 'generator' ? 'active' : ''} 
+                                onClick={() => navigateTo('generator')}>
+                                Create
+                            </button>
+                            <button 
+                                className={view === 'gallery' ? 'active' : ''} 
+                                onClick={() => navigateTo('gallery')}>
+                                Explore
+                            </button>
+                        </div>
+                    </header>
+                    
+                    <main>
+                        {view === 'generator' && (
+                            <Generator onCreateLabyrinth={handleCreateLabyrinth} />
+                        )}
+                        
+                        {view === 'gallery' && (
+                            <Gallery 
+                                labyrinths={labyrinths} 
+                                onSelectLabyrinth={handleLabyrinthSelect} 
+                            />
+                        )}
+                        
+                        {view === 'labyrinth' && selectedLabyrinth && (
+                            <Labyrinth 
+                                labyrinth={selectedLabyrinth} 
+                                onExit={() => navigateTo('gallery')} 
+                            />
+                        )}
+                    </main>
+                    
+                    {loading && (
+                        <LoadingOverlay progress={progress} />
+                    )}
+                </div>
+            );
+        }
+        
+        // Generator Component
+        function Generator({ onCreateLabyrinth }) {
+            const [theme, setTheme] = useState('');
+            const [difficulty, setDifficulty] = useState('Medium');
+            const [audioFile, setAudioFile] = useState(null);
+            const [audioUrl, setAudioUrl] = useState('');
+            const [uploading, setUploading] = useState(false);
+            
+            const handleThemeChange = (e) => {
+                setTheme(e.target.value);
+            };
+            
+            const handleDifficultyChange = (selected) => {
+                setDifficulty(selected);
+            };
+            
+            const handleAudioChange = (e) => {
+                if (e.target.files && e.target.files[0]) {
+                    setAudioFile(e.target.files[0]);
+                }
+            };
+            
+            const handleSubmit = async (e) => {
+                e.preventDefault();
+                
+                if (!theme) {
+                    alert('Please enter a theme for your labyrinth');
+                    return;
+                }
+                
+                let uploadedAudioUrl = '';
+                if (audioFile) {
+                    setUploading(true);
+                    try {
+                        uploadedAudioUrl = await websim.upload(audioFile);
+                    } catch (error) {
+                        console.error('Error uploading audio file:', error);
+                        alert('Error uploading audio file. Please try again.');
+                        setUploading(false);
+                        return;
+                    }
+                    setUploading(false);
+                }
+                
+                onCreateLabyrinth({
+                    theme,
+                    difficulty,
+                    audioUrl: uploadedAudioUrl
+                });
+            };
+            
+            return (
+                <form className="generator-form" onSubmit={handleSubmit}>
+                    <h2>Create a New Labyrinth</h2>
+                    
+                    <div className="form-group">
+                        <label htmlFor="theme">Theme</label>
+                        <input 
+                            type="text" 
+                            id="theme" 
+                            value={theme} 
+                            onChange={handleThemeChange}
+                            placeholder="e.g., Ancient Ruins, Cosmic Horror, Enchanted Forest..."
+                            required
+                        />
+                    </div>
+                    
+                    <div className="form-group">
+                        <label>Difficulty</label>
+                        <div className="difficulty-buttons">
+                            {['Easy', 'Medium', 'Hard', 'Nightmare'].map((level) => (
+                                <button
+                                    key={level}
+                                    type="button"
+                                    className={`difficulty-button ${difficulty === level ? 'active' : ''}`}
+                                    onClick={() => handleDifficultyChange(level)}
+                                >
+                                    {level}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                    
+                    <div className="form-group">
+                        <label htmlFor="audio">Background Music (optional)</label>
+                        <input 
+                            type="file" 
+                            id="audio" 
+                            onChange={handleAudioChange}
+                            accept="audio/*"
+                        />
+                        <small>Supported formats: MP3, MIDI, WAV</small>
+                    </div>
+                    
+                    <button type="submit" className="generate" disabled={uploading}>
+                        {uploading ? 'Uploading Audio...' : 'Generate Labyrinth'}
+                    </button>
+                </form>
+            );
+        }
+        
+        // Gallery Component
+        function Gallery({ labyrinths, onSelectLabyrinth }) {
+            // Sort labyrinths by creation date (newest first)
+            const sortedLabyrinths = [...labyrinths].sort((a, b) => {
+                return new Date(b.created_at) - new Date(a.created_at);
+            });
+            
+            return (
+                <div>
+                    <h2>Explore Labyrinths</h2>
+                    {sortedLabyrinths.length === 0 ? (
+                        <p>No labyrinths available. Be the first to create one!</p>
+                    ) : (
+                        <div className="gallery">
+                            {sortedLabyrinths.map((labyrinth) => (
+                                <div 
+                                    key={labyrinth.id} 
+                                    className="labyrinth-card"
+                                    onClick={() => onSelectLabyrinth(labyrinth)}
+                                >
+                                    <img 
+                                        src={labyrinth.previewUrl} 
+                                        alt={labyrinth.title} 
+                                        className="labyrinth-image" 
+                                    />
+                                    <div className="labyrinth-details">
+                                        <h3 className="labyrinth-title">{labyrinth.title}</h3>
+                                        <p className="labyrinth-creator">Created by {labyrinth.username}</p>
+                                        <span className="labyrinth-difficulty">{labyrinth.difficulty}</span>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            );
+        }
+        
+        // Labyrinth Component
+        function Labyrinth({ labyrinth, onExit }) {
+            const containerRef = useRef(null);
+            const [sceneReady, setSceneReady] = useState(false);
+            const [showInstructions, setShowInstructions] = useState(true);
+            const [isMobile, setIsMobile] = useState(false);
+            const controlsRef = useRef(null);
+            const audioRef = useRef(null);
+            
+            useEffect(() => {
+                // Check if mobile
+                const checkMobile = () => {
+                    setIsMobile(window.innerWidth <= 768);
+                };
+                
+                checkMobile();
+                window.addEventListener('resize', checkMobile);
+                
+                // Import THREE modules and start scene setup
+                if (containerRef.current) {
+                    setupScene();
+                }
+                
+                return () => {
+                    window.removeEventListener('resize', checkMobile);
+                    // Clean up Three.js scene and release controls
+                    if (controlsRef.current) {
+                        controlsRef.current.dispose();
+                    }
+                    
+                    if (audioRef.current) {
+                        audioRef.current.pause();
+                        audioRef.current.src = '';
+                    }
+                };
+            }, []);
+            
+            const setupScene = () => {
+                // THREE.js setup
+                const scene = new THREE.Scene();
+                const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+                
+                const renderer = new THREE.WebGLRenderer({ antialias: true });
+                renderer.setSize(containerRef.current.clientWidth, containerRef.current.clientHeight);
+                renderer.setClearColor(0x000000);
+                renderer.shadowMap.enabled = true;
+                
+                // Clear container and append renderer
+                while (containerRef.current.firstChild) {
+                    containerRef.current.removeChild(containerRef.current.firstChild);
+                }
+                containerRef.current.appendChild(renderer.domElement);
+                
+                // Add fog for atmosphere
+                scene.fog = new THREE.FogExp2(0x000000, 0.05);
+                
+                // Set up player controls using PointerLockControls
+                controlsRef.current = new THREE.PointerLockControls(camera, renderer.domElement);
+                scene.add(controlsRef.current.getObject());
+                camera.position.y = 1.6; // Eye level
+                
+                // Add ambient light
+                const ambientLight = new THREE.AmbientLight(0x404040);
+                scene.add(ambientLight);
+                
+                // Add point light (like a torch)
+                const torchLight = new THREE.PointLight(0xff9900, 0.7, 8);
+                torchLight.position.set(0, 1.5, 0);
+                camera.add(torchLight);
+                
+                // Movement variables
+                const velocity = new THREE.Vector3();
+                const direction = new THREE.Vector3();
+                const moveSpeed = 0.1;
+                
+                let moveForward = false;
+                let moveBackward = false;
+                let moveLeft = false;
+                let moveRight = false;
+                
+                // Keyboard controls
+                const onKeyDown = function (event) {
+                    switch (event.code) {
+                        case 'ArrowUp':
+                        case 'KeyW':
+                            moveForward = true;
+                            break;
+                        case 'ArrowLeft':
+                        case 'KeyA':
+                            moveLeft = true;
+                            break;
+                        case 'ArrowDown':
+                        case 'KeyS':
+                            moveBackward = true;
+                            break;
+                        case 'ArrowRight':
+                        case 'KeyD':
+                            moveRight = true;
+                            break;
+                    }
+                };
+                
+                const onKeyUp = function (event) {
+                    switch (event.code) {
+                        case 'ArrowUp':
+                        case 'KeyW':
+                            moveForward = false;
+                            break;
+                        case 'ArrowLeft':
+                        case 'KeyA':
+                            moveLeft = false;
+                            break;
+                        case 'ArrowDown':
+                        case 'KeyS':
+                            moveBackward = false;
+                            break;
+                        case 'ArrowRight':
+                        case 'KeyD':
+                            moveRight = false;
+                            break;
+                    }
+                };
+                
+                document.addEventListener('keydown', onKeyDown);
+                document.addEventListener('keyup', onKeyUp);
+                
+                // Mobile controls
+                if (isMobile) {
+                    const mobileControls = document.createElement('div');
+                    mobileControls.className = 'mobile-controls visible';
+                    
+                    const createButton = (text, action) => {
+                        const button = document.createElement('div');
+                        button.className = 'mobile-button';
+                        button.textContent = text;
+                        
+                        button.addEventListener('touchstart', (e) => {
+                            e.preventDefault();
+                            action(true);
+                        });
+                        
+                        button.addEventListener('touchend', (e) => {
+                            e.preventDefault();
+                            action(false);
+                        });
+                        
+                        return button;
+                    };
+                    
+                    const upButton = createButton('↑', (pressed) => { moveForward = pressed; });
+                    const leftButton = createButton('←', (pressed) => { moveLeft = pressed; });
+                    const downButton = createButton('↓', (pressed) => { moveBackward = pressed; });
+                    const rightButton = createButton('→', (pressed) => { moveRight = pressed; });
+                    
+                    mobileControls.appendChild(upButton);
+                    mobileControls.appendChild(leftButton);
+                    mobileControls.appendChild(downButton);
+                    mobileControls.appendChild(rightButton);
+                    
+                    containerRef.current.appendChild(mobileControls);
+                }
+                
+                // Load maze from labyrinth data
+                const { maze, biomes } = labyrinth;
+                const { grid, biomeGrid, size } = maze;
+                
+                // Load textures for each biome
+                const textures = biomes.map(biome => {
+                    const texture = new THREE.TextureLoader().load(biome.textureUrl);
+                    texture.wrapS = THREE.RepeatWrapping;
+                    texture.wrapT = THREE.RepeatWrapping;
+                    return texture;
+                });
+                
+                // Create maze walls
+                const wallGeometry = new THREE.BoxGeometry(2, 4, 2);
+                
+                for (let y = 0; y < size; y++) {
+                    for (let x = 0; x < size; x++) {
+                        if (grid[y][x] === 1) { // Wall cell
+                            // Determine which biome this wall is near
+                            let nearestBiomeIndex = 0;
+                            let minDistance = Infinity;
+                            
+                            // Check surrounding cells for nearest biome
+                            for (let dy = -1; dy <= 1; dy++) {
+                                for (let dx = -1; dx <= 1; dx++) {
+                                    const nx = x + dx;
+                                    const ny = y + dy;
+                                    
+                                    if (nx >= 0 && nx < size && ny >= 0 && ny < size && 
+                                        grid[ny][nx] === 0 && biomeGrid[ny][nx] !== -1) {
+                                        const biomeIndex = biomeGrid[ny][nx];
+                                        nearestBiomeIndex = biomeIndex;
+                                    }
+                                }
+                            }
+                            
+                            // Use texture from nearest biome, or default to first texture
+                            const wallMaterial = new THREE.MeshStandardMaterial({ 
+                                map: textures[nearestBiomeIndex] || textures[0],
+                                roughness: 0.8
+                            });
+                            
+                            const wall = new THREE.Mesh(wallGeometry, wallMaterial);
+                            wall.position.set(x * 2 - size, 1, y * 2 - size);
+                            wall.castShadow = true;
+                            wall.receiveShadow = true;
+                            scene.add(wall);
+                        }
+                    }
+                }
+                
+                // Create floor and ceiling
+                const floorGeometry = new THREE.PlaneGeometry(size * 2, size * 2);
+                const floorMaterial = new THREE.MeshStandardMaterial({ 
+                    color: 0x333333,
+                    roughness: 0.9 
+                });
+                
+                const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+                floor.rotation.x = -Math.PI / 2;
+                floor.position.set(0, -1, 0);
+                floor.receiveShadow = true;
+                scene.add(floor);
+                
+                const ceiling = new THREE.Mesh(floorGeometry, floorMaterial);
+                ceiling.rotation.x = Math.PI / 2;
+                ceiling.position.set(0, 3, 0);
+                ceiling.receiveShadow = true;
+                scene.add(ceiling);
+                
+                // Position camera at the start position
+                camera.position.x = maze.start.x * 2 - size;
+                camera.position.z = maze.start.y * 2 - size;
+                
+                // Resize handler
+                const onWindowResize = () => {
+                    camera.aspect = containerRef.current.clientWidth / containerRef.current.clientHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(containerRef.current.clientWidth, containerRef.current.clientHeight);
+                };
+                
+                window.addEventListener('resize', onWindowResize);
+                
+                // Simple collision detection
+                const checkCollision = (position) => {
+                    // Convert position to grid coordinates
+                    const gridX = Math.floor((position.x + size) / 2);
+                    const gridZ = Math.floor((position.z + size) / 2);
+                    
+                    // Check if out of bounds
+                    if (gridX < 0 || gridX >= size || gridZ < 0 || gridZ >= size) {
+                        return true; // Collision
+                    }
+                    
+                    // Check if wall
+                    return grid[gridZ][gridX] === 1;
+                };
+                
+                // Animation loop
+                const clock = new THREE.Clock();
+                
+                const animate = () => {
+                    requestAnimationFrame(animate);
+                    
+                    const delta = clock.getDelta();
+                    
+                    // Movement with collision detection
+                    if (controlsRef.current.isLocked) {
+                        velocity.x = 0;
+                        velocity.z = 0;
+                        
+                        direction.z = Number(moveForward) - Number(moveBackward);
+                        direction.x = Number(moveRight) - Number(moveLeft);
+                        direction.normalize();
+                        
+                        if (moveForward || moveBackward) velocity.z -= direction.z * moveSpeed;
+                        if (moveLeft || moveRight) velocity.x -= direction.x * moveSpeed;
+                        
+                        // Attempt movement with collision check
+                        const originalPosition = camera.position.clone();
+                        
+                        // Try moving in X direction
+                        camera.position.x += velocity.x;
+                        if (checkCollision(camera.position)) {
+                            camera.position.x = originalPosition.x;
+                        }
+                        
+                        // Try moving in Z direction
+                        camera.position.z += velocity.z;
+                        if (checkCollision(camera.position)) {
+                            camera.position.z = originalPosition.z;
+                        }
+                    }
+                    
+                    renderer.render(scene, camera);
+                };
+                
+                animate();
+                
+                // Audio setup
+                if (labyrinth.audioUrl) {
+                    audioRef.current = new Audio(labyrinth.audioUrl);
+                    audioRef.current.loop = true;
+                }
+                
+                // Mark scene as ready
+                setSceneReady(true);
+                
+                return () => {
+                    document.removeEventListener('keydown', onKeyDown);
+                    document.removeEventListener('keyup', onKeyUp);
+                    window.removeEventListener('resize', onWindowResize);
+                };
+            };
+            
+            const handleStartExploring = () => {
+                setShowInstructions(false);
+                controlsRef.current.lock();
+                
+                if (audioRef.current) {
+                    audioRef.current.play().catch(e => console.log("Audio playback prevented by browser policy."));
+                }
+                
+                // Set up pointer lock event listeners
+                document.addEventListener('pointerlockchange', handleLockChange);
+            };
+            
+            const handleLockChange = () => {
+                if (document.pointerLockElement === null) {
+                    // If pointer lock is exited, show instructions again
+                    setShowInstructions(true);
+                    
+                    if (audioRef.current) {
+                        audioRef.current.pause();
+                    }
+                }
+            };
+            
+            return (
+                <div className="labyrinth-container" ref={containerRef}>
+                    {showInstructions && (
+                        <div className="instructions">
+                            <h2>{labyrinth.title}</h2>
+                            <p>Use WASD or arrow keys to move{isMobile ? ", touch controls to look around" : ", mouse to look around"}.</p>
+                            <button onClick={handleStartExploring}>Start Exploring</button>
+                        </div>
+                    )}
+                    
+                    <button className="exit-button" onClick={onExit}>
+                        Exit Labyrinth
+                    </button>
+                </div>
+            );
+        }
+        
+        // Loading Overlay Component
+        function LoadingOverlay({ progress }) {
+            return (
+                <div className="loading-overlay">
+                    <div className="spinner"></div>
+                    <div className="progress-text">{progress.stage}</div>
+                    <div className="progress-detail">{progress.detail}</div>
+                    <div className="progress-bar" style={{
+                        width: '200px',
+                        height: '10px',
+                        backgroundColor: '#333',
+                        borderRadius: '5px',
+                        overflow: 'hidden',
+                        marginTop: '10px'
+                    }}>
+                        <div style={{
+                            width: `${progress.percentage}%`,
+                            height: '100%',
+                            backgroundColor: '#6b46c1',
+                            transition: 'width 0.3s ease'
+                        }}></div>
+                    </div>
+                </div>
+            );
+        }
+        
+        // Render the App
+        const root = ReactDOM.createRoot(document.getElementById('app'));
+        root.render(<App />);
+    </script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
